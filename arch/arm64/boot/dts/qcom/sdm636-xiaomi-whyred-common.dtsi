@@ -764,3 +764,5 @@
 
 	status = "okay";
 };
+
+#include "sdm636-xiaomi-whyred-cpufreq.dtsi"

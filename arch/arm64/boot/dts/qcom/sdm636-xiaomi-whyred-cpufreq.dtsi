@@ -1,0 +1,202 @@
+// SPDX-License-Identifier: BSD-3-Clause
+/*
+ * Local, whyred-only CPU frequency and voltage scaling (see
+ * drivers/clk/qcom/clk-cpu-osm-whyred.c). The LUT and the per-row voltages
+ * live in the driver; the OPP tables below must be a subset of its rows.
+ * Xiaomi's 300 MHz row runs from hmss_gpll0, which stays at the 600 MHz the
+ * bootloader set, so it is listed as 600 MHz.
+ */
+
+&qfprom {
+	cpu_speed_bin: cpu-speed-bin@4130 {
+		/* QFPROM row 38, bits 29..31 (0x784130, downstream PWRCL_EFUSE) */
+		reg = <0x4133 0x1>;
+		bits = <5 3>;
+	};
+};
+
+&soc {
+	cpu_clock_osm: clock-controller@179c0000 {
+		compatible = "local,sdm636-whyred-cpu-osm-fixed-voltage";
+		reg = <0x179c0000 0x4000>;
+		reg-names = "osm";
+
+		clocks = <&gcc HMSS_GPLL0_CLK_SRC>, <&gcc GCC_HMSS_RBCPR_CLK>;
+		clock-names = "aux", "rbcpr";
+
+		nvmem-cells = <&cpu_speed_bin>;
+		nvmem-cell-names = "speed_bin";
+
+		#clock-cells = <1>;	/* 0 = power cluster, 1 = performance cluster */
+	};
+};
+
+/ {
+	cpu_pwr_whyred_opp_table: opp-table-pwrcl-whyred {
+		compatible = "operating-points-v2";
+		opp-shared;
+
+		opp-600000000 {
+			opp-hz = /bits/ 64 <600000000>;
+		};
+
+		opp-633600000 {
+			opp-hz = /bits/ 64 <633600000>;
+		};
+
+		opp-902400000 {
+			opp-hz = /bits/ 64 <902400000>;
+		};
+
+		opp-1113600000 {
+			opp-hz = /bits/ 64 <1113600000>;
+		};
+
+		opp-1401600000 {
+			opp-hz = /bits/ 64 <1401600000>;
+		};
+		opp-1536000000 {
+			opp-hz = /bits/ 64 <1536000000>;
+		};
+		opp-1612800000 {
+			opp-hz = /bits/ 64 <1612800000>;
+		};
+	};
+
+	cpu_perf_whyred_opp_table: opp-table-perfcl-whyred {
+		compatible = "operating-points-v2";
+		opp-shared;
+
+		opp-600000000 {
+			opp-hz = /bits/ 64 <600000000>;
+		};
+
+		opp-1113600000 {
+			opp-hz = /bits/ 64 <1113600000>;
+		};
+
+		opp-1401600000 {
+			opp-hz = /bits/ 64 <1401600000>;
+		};
+
+		opp-1747200000 {
+			opp-hz = /bits/ 64 <1747200000>;
+		};
+		opp-1804800000 {
+			opp-hz = /bits/ 64 <1804800000>;
+		};
+	};
+};
+
+/* cpu0..cpu3 = cpu@100..103 = performance (gold) cluster */
+&cpu0 {
+	clocks = <&cpu_clock_osm 1>;
+	operating-points-v2 = <&cpu_perf_whyred_opp_table>;
+};
+
+&cpu1 {
+	clocks = <&cpu_clock_osm 1>;
+	operating-points-v2 = <&cpu_perf_whyred_opp_table>;
+};
+
+&cpu2 {
+	clocks = <&cpu_clock_osm 1>;
+	operating-points-v2 = <&cpu_perf_whyred_opp_table>;
+};
+
+&cpu3 {
+	clocks = <&cpu_clock_osm 1>;
+	operating-points-v2 = <&cpu_perf_whyred_opp_table>;
+};
+
+/* cpu4..cpu7 = cpu@0..3 = power (silver) cluster */
+&cpu4 {
+	clocks = <&cpu_clock_osm 0>;
+	operating-points-v2 = <&cpu_pwr_whyred_opp_table>;
+};
+
+&cpu5 {
+	clocks = <&cpu_clock_osm 0>;
+	operating-points-v2 = <&cpu_pwr_whyred_opp_table>;
+};
+
+&cpu6 {
+	clocks = <&cpu_clock_osm 0>;
+	operating-points-v2 = <&cpu_pwr_whyred_opp_table>;
+};
+
+&cpu7 {
+	clocks = <&cpu_clock_osm 0>;
+	operating-points-v2 = <&cpu_pwr_whyred_opp_table>;
+};
+
+/*
+ * The CPU thermal zones have passive trips but nothing to throttle; let
+ * cpufreq cool the matching cluster down when they trip. The owner raised
+ * the trips from the SoC default of 70 C to 80 C; the 110 C critical trips
+ * are unchanged.
+ */
+&cpu0_alert0 {
+	temperature = <80000>;
+};
+
+&cpu1_alert0 {
+	temperature = <80000>;
+};
+
+&cpu2_alert0 {
+	temperature = <80000>;
+};
+
+&cpu3_alert0 {
+	temperature = <80000>;
+};
+
+&pwr_cluster_alert0 {
+	temperature = <80000>;
+};
+
+&{/thermal-zones/cpu0-thermal} {
+	cooling-maps {
+		map0 {
+			trip = <&cpu0_alert0>;
+			cooling-device = <&cpu0 THERMAL_NO_LIMIT THERMAL_NO_LIMIT>;
+		};
+	};
+};
+
+&{/thermal-zones/cpu1-thermal} {
+	cooling-maps {
+		map0 {
+			trip = <&cpu1_alert0>;
+			cooling-device = <&cpu0 THERMAL_NO_LIMIT THERMAL_NO_LIMIT>;
+		};
+	};
+};
+
+&{/thermal-zones/cpu2-thermal} {
+	cooling-maps {
+		map0 {
+			trip = <&cpu2_alert0>;
+			cooling-device = <&cpu0 THERMAL_NO_LIMIT THERMAL_NO_LIMIT>;
+		};
+	};
+};
+
+&{/thermal-zones/cpu3-thermal} {
+	cooling-maps {
+		map0 {
+			trip = <&cpu3_alert0>;
+			cooling-device = <&cpu0 THERMAL_NO_LIMIT THERMAL_NO_LIMIT>;
+		};
+	};
+};
+
+&{/thermal-zones/pwr-cluster-thermal} {
+	cooling-maps {
+		map0 {
+			trip = <&pwr_cluster_alert0>;
+			cooling-device = <&cpu4 THERMAL_NO_LIMIT THERMAL_NO_LIMIT>;
+		};
+	};
+};

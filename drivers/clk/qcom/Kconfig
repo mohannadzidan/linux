@@ -1781,4 +1781,14 @@ config SM_VIDEOCC_8450
 	  SM8450 or SM8475 devices.
 	  Say Y if you want to support video devices and functionality such as
 	  video encode/decode.
+
+config CLK_CPU_OSM_WHYRED
+	tristate "Xiaomi whyred (SDM636) OSM CPU frequency and voltage scaling"
+	depends on ARM64 && NVMEM
+	help
+	  Experimental driver for the Xiaomi Redmi Note 5 Pro (whyred) only:
+	  CPU frequency and voltage scaling through OSM and CPRh, up to
+	  1612.8 / 1804.8 MHz. It controls CPU voltages that were derived from
+	  the fuses of one phone. If unsure, say N.
+
 endif
